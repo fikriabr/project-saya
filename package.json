@@ -19,7 +19,6 @@
     "three": "0.185.1"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "3.3.6",
     "@tailwindcss/postcss": "4.3.3",
     "@types/node": "^22.0.0",
     "@types/react": "19.2.18",

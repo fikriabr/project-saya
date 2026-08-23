@@ -11,6 +11,7 @@ import {
   CheckMark,
   CloudCluster,
   GridFloor,
+  hashRandom,
   Orbit,
   ParticleField,
   ProgressArc,
@@ -199,13 +200,11 @@ export function VercelBuildingScene({ accent }: SceneProps) {
   const gear = useRef<THREE.Group>(null)
   const motion = useSceneMotion()
 
-  const logRows = useMemo(() => {
-    let s = 4919
-    return Array.from({ length: 9 }, () => {
-      s = (s * 9301 + 49297) % 233280
-      return 0.3 + (s / 233280) * 0.65
-    })
-  }, [])
+  const logRows = useMemo(
+    () =>
+      Array.from({ length: 9 }, (_, i) => 0.3 + hashRandom(4919 + i) * 0.65),
+    [],
+  )
 
   useFrame(({ clock }) => {
     const t = motion ? clock.getElapsedTime() : 5
@@ -289,21 +288,18 @@ export function VercelLiveScene({ accent }: SceneProps) {
   const motion = useSceneMotion()
 
   const confetti = useMemo(() => {
-    let s = 8123
-    const next = () => {
-      s = (s * 9301 + 49297) % 233280
-      return s / 233280
-    }
-    return Array.from({ length: 26 }, () => ({
-      x: (next() - 0.5) * 8,
-      y: next() * 5,
-      z: (next() - 0.5) * 5,
-      size: 0.08 + next() * 0.1,
-      speed: 0.4 + next() * 0.7,
-      color: ['#39d353', '#7c9cff', '#e3b341', '#ffffff'][
-        Math.floor(next() * 4)
-      ],
-    }))
+    const palette = ['#39d353', '#7c9cff', '#e3b341', '#ffffff']
+    return Array.from({ length: 26 }, (_, i) => {
+      const base = 8123 + i * 6
+      return {
+        x: (hashRandom(base) - 0.5) * 8,
+        y: hashRandom(base + 1) * 5,
+        z: (hashRandom(base + 2) - 0.5) * 5,
+        size: 0.08 + hashRandom(base + 3) * 0.1,
+        speed: 0.4 + hashRandom(base + 4) * 0.7,
+        color: palette[Math.floor(hashRandom(base + 5) * palette.length)],
+      }
+    })
   }, [])
 
   const flakes = useRef<THREE.Group>(null)

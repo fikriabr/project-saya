@@ -12,6 +12,7 @@ import {
   CloudCluster,
   CodeLines,
   GridFloor,
+  hashRandom,
   Orbit,
   ParticleField,
   PlusSign,
@@ -24,22 +25,24 @@ import type { SceneProps } from './setup-scenes'
 
 /** Deterministic scatter positions so server and client render the same tree. */
 function useScatter(count: number, spread = 3.4, seed = 11) {
-  return useMemo(() => {
-    let s = seed * 7919
-    const next = () => {
-      s = (s * 9301 + 49297) % 233280
-      return s / 233280
-    }
-    return Array.from({ length: count }, () => ({
-      from: [
-        (next() - 0.5) * spread * 2,
-        (next() - 0.5) * spread,
-        (next() - 0.5) * spread * 1.4,
-      ] as [number, number, number],
-      size: 0.2 + next() * 0.2,
-      spin: next() * Math.PI,
-    }))
-  }, [count, spread, seed])
+  return useMemo(
+    () =>
+      Array.from({ length: count }, (_, i) => {
+        // Five independent draws per item, indexed rather than accumulated, so
+        // the calculation stays pure.
+        const base = seed * 7919 + i * 5
+        return {
+          from: [
+            (hashRandom(base) - 0.5) * spread * 2,
+            (hashRandom(base + 1) - 0.5) * spread,
+            (hashRandom(base + 2) - 0.5) * spread * 1.4,
+          ] as [number, number, number],
+          size: 0.2 + hashRandom(base + 3) * 0.2,
+          spin: hashRandom(base + 4) * Math.PI,
+        }
+      }),
+    [count, spread, seed],
+  )
 }
 
 /* ================================================================== *
@@ -68,19 +71,35 @@ export function NewRepoScene({ accent }: SceneProps) {
       <group>
         <mesh position={[0, -0.7, 0]}>
           <boxGeometry args={[2.4, 0.1, 2.4]} />
-          <meshStandardMaterial color={wallColor} emissive={accent} emissiveIntensity={0.2} />
+          <meshStandardMaterial
+            color={wallColor}
+            emissive={accent}
+            emissiveIntensity={0.2}
+          />
         </mesh>
         <mesh position={[0, -0.05, -1.15]}>
           <boxGeometry args={[2.4, 1.2, 0.1]} />
-          <meshStandardMaterial color={wallColor} emissive={accent} emissiveIntensity={0.16} />
+          <meshStandardMaterial
+            color={wallColor}
+            emissive={accent}
+            emissiveIntensity={0.16}
+          />
         </mesh>
         <mesh position={[-1.15, -0.05, 0]}>
           <boxGeometry args={[0.1, 1.2, 2.4]} />
-          <meshStandardMaterial color={wallColor} emissive={accent} emissiveIntensity={0.16} />
+          <meshStandardMaterial
+            color={wallColor}
+            emissive={accent}
+            emissiveIntensity={0.16}
+          />
         </mesh>
         <mesh position={[1.15, -0.05, 0]}>
           <boxGeometry args={[0.1, 1.2, 2.4]} />
-          <meshStandardMaterial color={wallColor} emissive={accent} emissiveIntensity={0.16} />
+          <meshStandardMaterial
+            color={wallColor}
+            emissive={accent}
+            emissiveIntensity={0.16}
+          />
         </mesh>
       </group>
 
@@ -157,7 +176,12 @@ export function GitInitScene({ accent }: SceneProps) {
           </mesh>
           <mesh>
             <octahedronGeometry args={[1.14, 0]} />
-            <meshBasicMaterial color={accent} wireframe transparent opacity={0.4} />
+            <meshBasicMaterial
+              color={accent}
+              wireframe
+              transparent
+              opacity={0.4}
+            />
           </mesh>
         </Bob>
       </group>
@@ -236,7 +260,12 @@ export function GitAddScene({ accent }: SceneProps) {
           <planeGeometry args={[4.4, 0.05]} />
           <meshBasicMaterial color={accent} />
         </mesh>
-        <PulseRings accent={accent} maxRadius={3.2} speed={0.4} thickness={0.016} />
+        <PulseRings
+          accent={accent}
+          maxRadius={3.2}
+          speed={0.4}
+          thickness={0.016}
+        />
       </group>
 
       {/* the files being staged */}
@@ -327,11 +356,19 @@ export function GitCommitScene({ accent }: SceneProps) {
           {/* seal bands */}
           <mesh>
             <boxGeometry args={[1.42, 0.14, 1.42]} />
-            <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={0.7} />
+            <meshStandardMaterial
+              color={accent}
+              emissive={accent}
+              emissiveIntensity={0.7}
+            />
           </mesh>
           <mesh>
             <boxGeometry args={[0.14, 1.42, 1.42]} />
-            <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={0.7} />
+            <meshStandardMaterial
+              color={accent}
+              emissive={accent}
+              emissiveIntensity={0.7}
+            />
           </mesh>
           {/* hash ring */}
           <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.78, 0]}>
@@ -376,7 +413,12 @@ export function GitPushScene({ accent }: SceneProps) {
             emissive={0.45}
           />
         </Bob>
-        <PulseRings accent={accent} maxRadius={1.9} speed={0.5} thickness={0.015} />
+        <PulseRings
+          accent={accent}
+          maxRadius={1.9}
+          speed={0.5}
+          thickness={0.015}
+        />
       </group>
 
       {/* remote: GitHub */}
@@ -384,7 +426,12 @@ export function GitPushScene({ accent }: SceneProps) {
         <Bob intensity={0.35}>
           <CloudCluster accent="#58a6ff" scale={0.95} />
         </Bob>
-        <PulseRings accent="#58a6ff" maxRadius={2.4} speed={0.3} thickness={0.015} />
+        <PulseRings
+          accent="#58a6ff"
+          maxRadius={2.4}
+          speed={0.3}
+          thickness={0.015}
+        />
       </group>
 
       {/* three commits in flight */}
@@ -439,15 +486,27 @@ export function RepoLiveScene({ accent }: SceneProps) {
                 </mesh>
                 <mesh position={[-1.3, 0, 0.01]}>
                   <planeGeometry args={[1.2, 0.1]} />
-                  <meshBasicMaterial color="#8d95ad" transparent opacity={0.75} />
+                  <meshBasicMaterial
+                    color="#8d95ad"
+                    transparent
+                    opacity={0.75}
+                  />
                 </mesh>
                 <mesh position={[0.7, 0, 0.01]}>
                   <planeGeometry args={[1.6, 0.08]} />
-                  <meshBasicMaterial color="#3c4665" transparent opacity={0.7} />
+                  <meshBasicMaterial
+                    color="#3c4665"
+                    transparent
+                    opacity={0.7}
+                  />
                 </mesh>
                 <mesh position={[1.95, 0, 0.01]}>
                   <planeGeometry args={[0.42, 0.08]} />
-                  <meshBasicMaterial color="#39445f" transparent opacity={0.7} />
+                  <meshBasicMaterial
+                    color="#39445f"
+                    transparent
+                    opacity={0.7}
+                  />
                 </mesh>
               </group>
             ))}
@@ -463,7 +522,11 @@ export function RepoLiveScene({ accent }: SceneProps) {
         </group>
       </Bob>
 
-      <CloudCluster accent="#58a6ff" scale={0.42} position={[-2.9, 1.9, -1.2]} />
+      <CloudCluster
+        accent="#58a6ff"
+        scale={0.42}
+        position={[-2.9, 1.9, -1.2]}
+      />
       <Orbit radius={3.6} speed={0.16} tilt={0.62}>
         <Block size={[0.3, 0.38, 0.05]} accent="#4a5678" emissive={0.3} />
         <Block size={[0.3, 0.38, 0.05]} accent="#4a5678" emissive={0.3} />

@@ -1,19 +1,17 @@
-import { dirname } from "node:path";
-import { fileURLToPath } from "node:url";
-import { FlatCompat } from "@eslint/eslintrc";
+// eslint-config-next 16 ships native flat configs, so they are spread directly.
+// Going through `FlatCompat` (the eslintrc bridge) crashes with a circular
+// structure error, because these configs contain plugin objects that reference
+// themselves and cannot be serialised back into eslintrc form.
+import coreWebVitals from 'eslint-config-next/core-web-vitals'
+import typescript from 'eslint-config-next/typescript'
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-
-const compat = new FlatCompat({
-  baseDirectory: __dirname,
-});
-
+/** @type {import('eslint').Linter.Config[]} */
 const eslintConfig = [
-  {
-    ignores: [".next/**", "node_modules/**", "next-env.d.ts"],
-  },
-  ...compat.extends("next/core-web-vitals", "next/typescript"),
-];
+  // `eslint-config-next/typescript` already ignores .next, out, build and
+  // next-env.d.ts. This only adds the scratch files used by local tooling.
+  { ignores: ['_*'] },
+  ...coreWebVitals,
+  ...typescript,
+]
 
-export default eslintConfig;
+export default eslintConfig

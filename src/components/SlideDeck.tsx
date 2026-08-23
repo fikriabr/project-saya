@@ -202,12 +202,16 @@ export function SlideDeck() {
       {/* body */}
       <div className="relative z-10 flex flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-stretch">
         {/* 3D stage */}
-        <div className="relative order-first h-[34vh] min-h-[220px] w-full lg:order-last lg:h-auto lg:min-h-[520px]">
-          <SlideStage
-            scene={slide.scene}
-            accent={slide.accent}
-            playKey={slide.id}
-          />
+        <div className="relative order-first h-[34vh] min-h-[220px] w-full lg:order-last lg:h-auto lg:min-h-[520px] lg:z-0">
+          {/* On desktop this layer is wider than the column and bleeds left, so
+              wide scenes are never clipped. See `.stage-bleed` in globals.css. */}
+          <div className="stage-bleed pointer-events-none absolute inset-0">
+            <SlideStage
+              scene={slide.scene}
+              accent={slide.accent}
+              playKey={slide.id}
+            />
+          </div>
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-ink-950 to-transparent lg:hidden"
@@ -226,8 +230,8 @@ export function SlideDeck() {
           </p>
         </div>
 
-        {/* text column */}
-        <div className="deck-scrollbar flex flex-1 items-center overflow-y-auto px-5 pt-2 pb-8 sm:px-8 lg:py-10 lg:pl-12 xl:pl-20">
+        {/* text column — sits above the bleeding canvas */}
+        <div className="deck-scrollbar relative z-10 flex flex-1 items-center overflow-y-auto px-5 pt-2 pb-8 sm:px-8 lg:py-10 lg:pl-12 xl:pl-20">
           <AnimatePresence mode="wait" initial={false}>
             <motion.article
               key={slide.id}

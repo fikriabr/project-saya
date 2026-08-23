@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @theme {
   --color-ink-950: #05060a;
@@ -11,10 +11,10 @@
   --color-mist-200: #d7dbe6;
 
   --font-sans:
-    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
-    Arial, sans-serif;
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
   --font-mono:
-    "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo,
+    'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo,
     Consolas, monospace;
 
   --animate-caret: caret 1.1s steps(1, end) infinite;
@@ -62,7 +62,8 @@ body {
 
 /* Keyboard-only focus ring that stays visible against the dark canvas. */
 :focus-visible {
-  outline: 2px solid color-mix(in oklab, var(--slide-accent, #6ea8ff) 90%, white);
+  outline: 2px solid
+    color-mix(in oklab, var(--slide-accent, #6ea8ff) 90%, white);
   outline-offset: 3px;
   border-radius: 6px;
 }
@@ -92,5 +93,37 @@ body {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+  }
+}
+
+/*
+ * Desktop 3D stage.
+ *
+ * The scenes are wider than the right-hand column, so constraining the canvas
+ * to that column chops their left edge. Instead the canvas stays anchored to
+ * the right but bleeds left underneath the text column, and its left edge is
+ * faded out with a mask so the scene dissolves instead of showing a hard cut.
+ *
+ * Unlayered rules win over Tailwind's layered utilities, so this overrides the
+ * `inset-0` on the same element without needing `!important`.
+ */
+@media (min-width: 1024px) {
+  .stage-bleed {
+    right: 0;
+    left: -55%;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(0, 0, 0, 0.15) 12%,
+      rgba(0, 0, 0, 0.55) 26%,
+      #000 46%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(0, 0, 0, 0.15) 12%,
+      rgba(0, 0, 0, 0.55) 26%,
+      #000 46%
+    );
   }
 }

@@ -7,6 +7,19 @@ import * as THREE from 'three'
 
 import { useSceneMotion } from './motion-context'
 
+/**
+ * Deterministic pseudo-random value in [0, 1) derived purely from a seed.
+ *
+ * Scenes need scattered-looking layouts that are identical on every render, and
+ * they must not call `Math.random()` or carry a mutable counter: both break the
+ * purity rules React 19 enforces during render. Indexing into this function
+ * keeps layout generation a pure, referentially stable calculation.
+ */
+export function hashRandom(seed: number) {
+  const value = Math.sin(seed * 12.9898) * 43758.5453
+  return value - Math.floor(value)
+}
+
 /* ------------------------------------------------------------------ *
  * Lighting
  * ------------------------------------------------------------------ */
@@ -202,20 +215,23 @@ export function ParticleField({
   accent,
   count = 160,
   spread = 12,
+  seed = 1,
 }: {
   accent: string
   count?: number
   spread?: number
+  seed?: number
 }) {
   const positions = useMemo(() => {
     const arr = new Float32Array(count * 3)
     for (let i = 0; i < count; i += 1) {
-      arr[i * 3] = (Math.random() - 0.5) * spread
-      arr[i * 3 + 1] = (Math.random() - 0.5) * spread * 0.6
-      arr[i * 3 + 2] = (Math.random() - 0.5) * spread
+      const base = seed * 1000 + i * 3
+      arr[i * 3] = (hashRandom(base) - 0.5) * spread
+      arr[i * 3 + 1] = (hashRandom(base + 1) - 0.5) * spread * 0.6
+      arr[i * 3 + 2] = (hashRandom(base + 2) - 0.5) * spread
     }
     return arr
-  }, [count, spread])
+  }, [count, spread, seed])
 
   const ref = useRef<THREE.Points>(null)
   const motion = useSceneMotion()
@@ -327,14 +343,14 @@ export function CodeLines({
   gap?: number
   seed?: number
 }) {
-  const widths = useMemo(() => {
-    // deterministic pseudo-random widths so SSR and client agree
-    let s = seed * 9301
-    return Array.from({ length: rows }, () => {
-      s = (s * 9301 + 49297) % 233280
-      return 0.35 + (s / 233280) * 0.6
-    })
-  }, [rows, seed])
+  const widths = useMemo(
+    () =>
+      Array.from(
+        { length: rows },
+        (_, i) => 0.35 + hashRandom(seed * 131 + i) * 0.6,
+      ),
+    [rows, seed],
+  )
 
   const group = useRef<THREE.Group>(null)
   const motion = useSceneMotion()

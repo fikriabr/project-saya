@@ -2,7 +2,7 @@
 
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useReducedMotion } from 'framer-motion'
-import { Suspense, useEffect, useRef } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 
 import type { SceneKey } from '@/data/slides'
@@ -11,9 +11,90 @@ import { SceneMotionContext } from './motion-context'
 import { SceneLights } from './primitives'
 import { sceneRegistry } from './scenes/registry'
 
-/** Subtle parallax: the camera leans toward the pointer. */
+/**
+ * How far right the scene sits on desktop, as a fraction of the canvas width.
+ *
+ * The canvas is wider than its column and bleeds left under the text (see
+ * `.stage-bleed` in globals.css). Without this offset the subject would sit at
+ * the centre of that wide canvas, which reads as too far left. Raise this value
+ * to push the animation further right, lower it to bring it back.
+ *
+ * This is a *request*, not a guarantee: `SceneFraming` clamps it so the right
+ * edge of the scene never leaves the frame.
+ */
+const DESKTOP_SCENE_SHIFT = 0.17
+
+/** Scene is scaled down slightly on desktop so it reads as a panel, not a wall. */
+const DESKTOP_SCENE_SCALE = 0.84
+
+/**
+ * Half-width of the widest scene subject in world units, measured from the
+ * scene files: the roadmap platforms reach x = ±4.5 and `git push` puts a cloud
+ * cluster at x ≈ 4.5. Ambient particles and the grid deliberately run past this
+ * and are allowed to bleed off-screen.
+ */
+const SCENE_HALF_WIDTH = 4.7
+
+/** World units kept clear on the right, absorbing the camera parallax sway. */
+const EDGE_MARGIN = 0.6
+
+/** True from the `lg` breakpoint up, matching the CSS that adds the bleed. */
+function useIsDesktop() {
+  const [isDesktop, setIsDesktop] = useState(false)
+
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 1024px)')
+    const update = () => setIsDesktop(query.matches)
+    update()
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
+
+  return isDesktop
+}
+
+/**
+ * Scales and positions the scene inside the canvas.
+ *
+ * The shift is expressed as a fraction of the visible world width so it stays
+ * proportional at any window size, then clamped to whatever room is actually
+ * left after accounting for the scene's own width. That clamp is what keeps the
+ * right-hand side from being cut off on narrow or short windows, where the
+ * frame is small and the requested shift would push the scene past the edge.
+ */
+function SceneFraming({
+  desktop,
+  children,
+}: {
+  desktop: boolean
+  children: React.ReactNode
+}) {
+  const viewport = useThree((state) => state.viewport)
+
+  const scale = desktop ? DESKTOP_SCENE_SCALE : 1
+  const halfFrame = viewport.width / 2
+  const halfContent = SCENE_HALF_WIDTH * scale
+
+  // Never let the scene's right edge cross the frame edge.
+  const maxShift = Math.max(0, halfFrame - halfContent - EDGE_MARGIN)
+  const requested = viewport.width * DESKTOP_SCENE_SHIFT
+  const shift = desktop ? Math.min(requested, maxShift) : 0
+
+  return (
+    <group position={[shift, 0, 0]} scale={scale}>
+      {children}
+    </group>
+  )
+}
+
+/**
+ * Subtle parallax: the camera leans toward the pointer.
+ *
+ * The camera is read from the per-frame state rather than `useThree()`, because
+ * driving it imperatively is the idiomatic r3f approach but mutating a value
+ * returned from a hook is not allowed under React 19's rules.
+ */
 function CameraRig({ enabled }: { enabled: boolean }) {
-  const { camera } = useThree()
   const target = useRef({ x: 0, y: 0 })
 
   useEffect(() => {
@@ -26,12 +107,15 @@ function CameraRig({ enabled }: { enabled: boolean }) {
     return () => window.removeEventListener('pointermove', onMove)
   }, [enabled])
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     if (!enabled) return
+    const { camera } = state
     const damping = 1 - Math.pow(0.001, delta)
-    camera.position.x += (target.current.x * 1.1 - camera.position.x) * damping
+    // Kept gentle: a wide sway would swing the offset scene past the frame edge,
+    // which is the very clipping `SceneFraming` works to avoid.
+    camera.position.x += (target.current.x * 0.6 - camera.position.x) * damping
     camera.position.y +=
-      (-target.current.y * 0.7 + 0.2 - camera.position.y) * damping
+      (-target.current.y * 0.45 + 0.2 - camera.position.y) * damping
     camera.lookAt(0, 0, 0)
   })
 
@@ -64,6 +148,7 @@ export type SlideStageProps = {
 export function SlideStage({ scene, accent, playKey }: SlideStageProps) {
   const reduced = useReducedMotion()
   const motionEnabled = !reduced
+  const isDesktop = useIsDesktop()
   const Scene = sceneRegistry[scene]
 
   return (
@@ -80,9 +165,11 @@ export function SlideStage({ scene, accent, playKey }: SlideStageProps) {
         <fog attach="fog" args={['#05060a', 12, 26]} />
         <SceneLights accent={accent} />
         <Suspense fallback={null}>
-          <SceneIntro key={playKey}>
-            <Scene accent={accent} />
-          </SceneIntro>
+          <SceneFraming desktop={isDesktop}>
+            <SceneIntro key={playKey}>
+              <Scene accent={accent} />
+            </SceneIntro>
+          </SceneFraming>
         </Suspense>
         <CameraRig enabled={motionEnabled} />
       </SceneMotionContext.Provider>
