@@ -158,7 +158,18 @@ export function SlideDeck() {
               ▲
             </span>
             <div className="leading-tight">
-              <p className="text-[13px] font-semibold text-white">Deploy 101</p>
+              <p className="flex items-baseline gap-1.5 text-[13px] font-semibold text-white">
+                Deploy 101
+                <span className="text-[11px] font-normal text-mist-400">
+                  by{' '}
+                  <span
+                    className="font-semibold transition-colors duration-500"
+                    style={{ color: slide.accent }}
+                  >
+                    PindAI
+                  </span>
+                </span>
+              </p>
               <p className="text-[11px] text-mist-400">Git → GitHub → Vercel</p>
             </div>
           </div>
@@ -201,6 +212,18 @@ export function SlideDeck() {
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-ink-950 to-transparent lg:hidden"
           />
+
+          {/* persistent credit — sits on every slide, also visible in screenshots */}
+          <p
+            aria-hidden="true"
+            className="pointer-events-none absolute right-4 bottom-3 flex items-center gap-1.5 font-mono text-[10px] tracking-[0.16em] text-mist-400/70 uppercase select-none sm:right-6"
+          >
+            <span
+              className="size-1 rounded-full transition-colors duration-500"
+              style={{ backgroundColor: slide.accent }}
+            />
+            by PindAI
+          </p>
         </div>
 
         {/* text column */}
